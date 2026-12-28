@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+
+<html lang="en">
+    <head>
+        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-W4Q8T22F"></script>
+		<script>
+			window.dataLayer = window.dataLayer || [];
+			function gtag(){dataLayer.push(arguments);}
+			gtag('js', new Date());
+		</script>
+
+        <title>PiNeutron | [BETA] Visualizer</title>
+
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+        <meta name="description" content="Test, sub visualizer.">
+		<meta property="og:type" content="website">
+		<meta property="og:site_name" content="PiNeutron">
+		<meta property="og:title" content="Visualizer">
+		<meta property="og:description" content="Test, sub visualizer.">
+		<meta property="og:url" content="https://pi-neutron.github.io/test/visualizer.html">
+
+		<link rel="icon" type="image/svg+xml" href="/misc/icon.svg">
+        <link rel="stylesheet" type="text/css" href="/css/style.css">
+        <link rel="stylesheet" type="text/css" href="/css/visualizer.css">
+    </head>
+
+    <body>
+        <a href="/index.html"><button class="button">HOME</button></a>
+		<a href="/about_me.html"><button class="button">About Me</button></a>
+		<a href="/contact_me.html"><button class="button">Contact Me</button></a>
+		<br><br>
+
+        <div class="container-visualizer">
+            <canvas id="canvas"></canvas>
+            <div id="display-lyrics" class="text-lyrics"></div>
+
+            <audio id="audioBgm" src="/media/bad_apple.mp3" autoplay loop crossorigin="anonymous"></audio>
+            <!--<audio id="audioBgm" src="/media/game/deltarune/the_world_revolving.ogg" autoplay loop crossorigin="anonymous"></audio>-->
+        </div>
+
+        <script src="/js/init.js"></script>
+        <script src="/js/visualizer.js"></script>
+        <!--<script src="/js/lyrics.js"></script>-->
+    </body>
+</html>

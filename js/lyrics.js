@@ -1,4 +1,4 @@
-console.log("[LOG] Loaded 'js/lyrics.js'");
+console.log("[LOG] Loaded '/js/lyrics.js'");
 
 const displayLyrics = document.getElementById('display-lyrics');
 

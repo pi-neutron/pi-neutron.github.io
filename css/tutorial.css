@@ -1,0 +1,11 @@
+img {
+    width: 80vmin;
+    height: 80vmin;
+
+    object-fit: contain;
+    margin-bottom: 12px;
+}
+
+footer {
+    color: #FFFFFF;
+}

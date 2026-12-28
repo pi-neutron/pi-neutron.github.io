@@ -1,4 +1,4 @@
-console.log("[LOG] Loaded 'js/init.js'");
+console.log("[LOG] Loaded '/js/init.js'");
 
 const audioBgm = document.getElementById('audioBgm');
 const canvas = document.getElementById('canvas');

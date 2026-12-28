@@ -1,4 +1,4 @@
-console.log("[LOG] Loaded 'js/char_teleport.js'");
+console.log("[LOG] Loaded '/js/char_teleport.js'");
 
 const char = document.getElementById('char');
 

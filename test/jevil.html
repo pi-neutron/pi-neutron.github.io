@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+
+<html lang="en">
+    <head>
+        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-W4Q8T22F"></script>
+		<script>
+			window.dataLayer = window.dataLayer || [];
+			function gtag(){dataLayer.push(arguments);}
+			gtag('js', new Date());
+		</script>
+
+        <title>&copy; TobyFox | Jevil</title>
+
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+        <meta name="description" content="Test, sub Jevil.">
+		<meta property="og:type" content="website">
+		<meta property="og:site_name" content="PiNeutron">
+		<meta property="og:title" content="Jevil">
+		<meta property="og:description" content="Test, sub Jevil.">
+		<meta property="og:url" content="https://pi-neutron.github.io/test/jevil.html">
+
+		<link rel="icon" type="image/svg+xml" href="/media/game/deltarune/jevil.gif">
+        <link rel="stylesheet" type="text/css" href="/css/style.css">
+        <link rel="stylesheet" type="text/css" href="/css/char_teleport.css">
+    </head>
+
+    <body>
+        <a href="/index.html"><button class="button">HOME</button></a>
+		<a href="/about_me.html"><button class="button">About Me</button></a>
+		<a href="/contact_me.html"><button class="button">Contact Me</button></a>
+		<br><br>
+
+        <div class="container-visualizer">
+            <canvas id="canvas"></canvas>
+            <img id="char" src="/media/game/deltarune/jevil.gif" alt="jevil" class="sprite"></img>
+
+            <audio id="audioBgm" src="/media/game/deltarune/the_world_revolving.ogg" autoplay loop crossorigin="anonymous"></audio>
+        </div>
+
+        <script src="/js/init.js"></script>
+        <!--<script src="/js/visualizer.js"></script>-->
+        <script src="/js/char_teleport.js"></script>
+    </body>
+</html>

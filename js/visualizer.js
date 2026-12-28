@@ -1,4 +1,4 @@
-console.log("[LOG] Loaded 'js/visualizer.js'");
+console.log("[LOG] Loaded '/js/visualizer.js'");
 
 let audioCtx, analyser, dataArray;
 let isInitialized = false;

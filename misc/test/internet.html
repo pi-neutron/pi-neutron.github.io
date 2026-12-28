@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+
+<html lang="en">
+    <head>
+        <title>Misc | Test | Internet</title>
+
+        <meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+		<meta name="description" content="For testing internet">
+		<meta property="og:type" content="website">
+		<meta property="og:site_name" content="PiNeutron">
+		<meta property="og:title" content="Misc | Test | Internet">
+		<meta property="og:description" content="For testing internet">
+		<meta property="og:url" content="https://pi-neutron.github.io/misc/test/internet.html">
+
+		<link rel="icon" type="image/svg+xml" href="/misc/icon.svg">
+
+        <style>
+            :root { color-scheme: dark; }
+            body { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; background: #0d1117; color: #e6edf3; }
+            .controls { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: 1rem; }
+            button, input, select { font: inherit; padding: .45rem .7rem; border-radius: 6px; border: 1px solid #30363d; background: #161b22; color: #e6edf3; }
+            button { cursor: pointer; }
+            button.primary { background: #1f6feb; border-color: #388bfd; }
+            .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; margin-bottom: 1rem; }
+            .stat { border: 1px solid #30363d; border-radius: 6px; padding: .6rem .75rem; background: #161b22; }
+            .stat small { display: block; color: #8b949e; }
+            .stat strong { font-size: 1.05rem; }
+            table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+            th, td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid #21262d; vertical-align: top; }
+            th { color: #8b949e; font-weight: 600; }
+            .ok { color: #3fb950; }
+            .err { color: #f85149; }
+        </style>
+    </head>
+
+    <body>
+        <h1>Misc | Test | Internet</h1>
+
+        <div class="controls">
+            <button id="runOnce" class="primary" type="button">Run Once</button>
+            <button id="toggleLoop" type="button">Start Interval</button>
+            <label>Interval (ms): <input id="intervalMs" type="number" value="5000" min="500" step="500" style="width:6.5rem"></label>
+            <label>Timeout (ms): <input id="timeoutMs" type="number" value="8000" min="500" step="500" style="width:6.5rem"></label>
+            <button id="clearLog" type="button">Clear</button>
+        </div>
+
+        <div class="stats">
+            <div class="stat"><small>Samples</small><strong id="sCount">0</strong></div>
+            <div class="stat"><small>Success Rate</small><strong id="sRate">—</strong></div>
+            <div class="stat"><small>Last TTFB</small><strong id="sLast">—</strong></div>
+            <div class="stat"><small>Median TTFB</small><strong id="sMedian">—</strong></div>
+            <div class="stat"><small>navigator.onLine</small><strong id="sOnline">—</strong></div>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Time (UTC)</th>
+                    <th>Status</th>
+                    <th>TTFB</th>
+                    <th>Total</th>
+                    <th>Cache / Size</th>
+                    <th>Detail</th>
+                </tr>
+            </thead>
+
+            <tbody id="rows"></tbody>
+        </table>
+
+        <script>
+            const rowsEl = document.getElementById('rows');
+            const intervalInput = document.getElementById('intervalMs');
+            const timeoutInput = document.getElementById('timeoutMs');
+            const toggleBtn = document.getElementById('toggleLoop');
+
+            const samples = [];
+            let timerId = null;
+            let inFlight = false;
+
+            function updateOnlineState() {
+                document.getElementById('sOnline').textContent = String(navigator.onLine);
+            }
+
+            function percentile(values, p) {
+                if (!values.length) return null;
+                const sorted = [...values].sort((a, b) => a - b);
+                const idx = Math.ceil((p / 100) * sorted.length) - 1;
+                return sorted[Math.max(0, Math.min(sorted.length - 1, idx))];
+            }
+
+            function renderStats() {
+                const total = samples.length;
+                const okSamples = samples.filter(s => s.ok);
+                const ttfbs = okSamples.map(s => s.ttfbMs);
+                const last = okSamples[okSamples.length - 1];
+
+                document.getElementById('sCount').textContent = String(total);
+                document.getElementById('sRate').textContent = total
+                    ? `${((okSamples.length / total) * 100).toFixed(1)}%`
+                    : '—';
+                document.getElementById('sLast').textContent = last ? `${last.ttfbMs.toFixed(1)} ms` : '—';
+                const med = percentile(ttfbs, 50);
+                document.getElementById('sMedian').textContent = med !== null ? `${med.toFixed(1)} ms` : '—';
+                updateOnlineState();
+            }
+
+            function appendRow({ ts, statusText, ok, ttfb, totalMs, meta, detail }) {
+                const tr = document.createElement('tr');
+                const cells = [
+                    ts,
+                    statusText,
+                    ttfb !== null ? `${ttfb.toFixed(1)} ms` : '—',
+                    totalMs !== null ? `${totalMs.toFixed(1)} ms` : '—',
+                    meta,
+                    detail
+                ];
+                cells.forEach((val, i) => {
+                    const td = document.createElement('td');
+                    td.textContent = val;
+                    if (i === 1) td.className = ok ? 'ok' : 'err';
+                    tr.appendChild(td);
+                });
+                rowsEl.prepend(tr);
+                while (rowsEl.children.length > 100) {
+                    rowsEl.removeChild(rowsEl.lastElementChild);
+                }
+            }
+
+            async function probe() {
+                if (inFlight) return;
+                inFlight = true;
+
+                const timeoutMs = Math.max(500, Number(timeoutInput.value) || 8000);
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+                const ts = new Date().toISOString().slice(11, 23);
+                const url = `${location.pathname}?probe=${Date.now()}`;
+                const t0 = performance.now();
+                let ttfb = null;
+
+                try {
+                    const res = await fetch(url, {
+                        method: 'GET',
+                        cache: 'reload',
+                        signal: controller.signal
+                    });
+                    ttfb = performance.now() - t0;
+
+                    const buf = await res.arrayBuffer();
+                    const totalMs = performance.now() - t0;
+                    clearTimeout(timeoutId);
+
+                    const cacheHdr = res.headers.get('x-cache') || res.headers.get('cf-cache-status') || 'n/a';
+                    const ok = res.ok;
+
+                    samples.push({ ok, ttfbMs: ttfb, totalMs });
+                    appendRow({
+                        ts,
+                        statusText: `${res.status} ${res.statusText || ''}`.trim(),
+                        ok,
+                        ttfb,
+                        totalMs,
+                        meta: `${cacheHdr} / ${buf.byteLength} B`,
+                        detail: res.type
+                    });
+                } catch (err) {
+                    clearTimeout(timeoutId);
+                    const totalMs = performance.now() - t0;
+                    const name = err && err.name ? err.name : 'Error';
+                    const msg = err && err.message ? err.message : String(err);
+
+                    samples.push({ ok: false, ttfbMs: null, totalMs });
+                    appendRow({
+                        ts,
+                        statusText: name === 'AbortError' ? 'TIMEOUT' : 'ERR',
+                        ok: false,
+                        ttfb: null,
+                        totalMs,
+                        meta: '—',
+                        detail: msg
+                    });
+                } finally {
+                    inFlight = false;
+                    renderStats();
+                }
+            }
+
+            document.getElementById('runOnce').addEventListener('click', probe);
+
+            toggleBtn.addEventListener('click', () => {
+            if (timerId !== null) {
+                clearInterval(timerId);
+                timerId = null;
+                toggleBtn.textContent = 'Start Interval';
+                return;
+            }
+
+            const ms = Math.max(500, Number(intervalInput.value) || 5000);
+                toggleBtn.textContent = 'Stop Interval';
+                probe();
+                timerId = setInterval(probe, ms);
+            });
+
+            document.getElementById('clearLog').addEventListener('click', () => {
+                samples.length = 0;
+                rowsEl.innerHTML = '';
+                renderStats();
+            });
+
+            window.addEventListener('online', updateOnlineState);
+            window.addEventListener('offline', updateOnlineState);
+            renderStats();
+        </script>
+    </body>
+</html>

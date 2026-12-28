@@ -1,4 +1,4 @@
-console.log("[LOG] Loaded 'js/test_gradient.js'");
+console.log("[LOG] Loaded '/js/test_gradient.js'");
 
 const box = document.getElementById('gradient-box');
 const btn = document.getElementById('change-btn');
